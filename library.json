@@ -88,6 +88,12 @@
     "group": "Люди и практики"
   },
   {
+    "path": "lectures/harbor-agent-evals.html",
+    "title": "Harbor. Как проверить работу агента",
+    "description": "Одна задача в Docker, два контрольных прогона и разбор результатов в Harbor View.",
+    "group": "Инженерная практика"
+  },
+  {
     "path": "lectures/bpmsoft-ai.html",
     "title": "ИИ в CRM BPMSoft",
     "description": "Три контура ИИ в BPMSoft 1.9, включение, цена, данные и анонс 2.0.",
