@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Как Harbor запускает задачи для coding agents, проверяет результат и сравнивает прогоны.">
+<meta name="description" content="Как в Harbor соединить тесты и отдельное ревью, определить шкалу и проверить модель-оценщика.">
 <title>Harbor. Как проверить работу агента</title>
 <style>
 :root {
@@ -15,7 +15,6 @@
   --line: #cdd8d0;
   --accent: #136b58;
   --accent-soft: #dceee6;
-  --code: #e9eee9;
   --body: system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, Menlo, Consolas, monospace;
 }
@@ -28,66 +27,52 @@
     --line: #374b42;
     --accent: #86d6bc;
     --accent-soft: #203d34;
-    --code: #24312b;
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.65 var(--body); }
 a { color: var(--accent); text-underline-offset: .16em; }
-a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.wrap { max-width: 76rem; margin-inline: auto; padding: 3rem 1.25rem 5rem; display: grid;
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.wrap { max-width: 76rem; margin-inline: auto; padding: 2.5rem 1.25rem 5rem; display: grid;
   grid-template-columns: 11rem minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); }
 .toc { position: sticky; top: 5rem; align-self: start; font-size: .88rem; }
 .toc ul { list-style: none; padding: 0; margin: .4rem 0 0; }
 .toc li { margin-bottom: .48rem; }
 .toc a { color: var(--muted); }
 main { max-width: 54rem; min-width: 0; }
-.top { padding-bottom: 1.8rem; }
+header { padding-bottom: 1.8rem; }
 .meta, figcaption, .note { color: var(--muted); font-size: .88rem; }
 .meta { font-family: var(--mono); }
-h1, h2, h3 { line-height: 1.13; text-wrap: balance; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
 h1 { margin: .55rem 0 1.25rem; font-size: clamp(2.35rem, 6vw, 4.65rem); letter-spacing: -.032em; }
 h1 span { color: var(--accent); }
 h2 { font-size: clamp(1.65rem, 3.8vw, 2.5rem); letter-spacing: -.024em; margin: 0 0 1rem; }
-h3 { font-size: 1.15rem; }
-p { max-width: 67ch; margin: 0 0 .95rem; }
-.lead { font-size: clamp(1.06rem, 2vw, 1.22rem); }
-section { padding-block: 2.3rem; border-top: 1px solid var(--line); scroll-margin-top: 4.5rem; }
-figure { margin: 1.4rem 0; }
+h3 { font-size: 1.05rem; }
+p { max-width: 68ch; margin: 0 0 .95rem; }
+.lead { font-size: clamp(1.06rem, 2vw, 1.24rem); }
+section { padding-block: 2.2rem; border-top: 1px solid var(--line); scroll-margin-top: 4.5rem; }
+figure { margin: 1.25rem 0; }
 figcaption { margin-top: .65rem; }
-.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; padding: 0; margin: 0; }
-.flow li { display: block; min-width: 0; padding: .7rem .8rem; border: 1px solid var(--line);
-  border-radius: .65rem; background: var(--paper); transition: background-color .18s, border-color .18s; }
-.flow li[aria-current="step"] { border-color: var(--accent); background: var(--accent-soft); }
-.flow strong, .flow small { display: block; }
-.flow small { color: var(--muted); font: .78rem/1.5 var(--mono); margin-top: .2rem; }
-.workbench { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 2.1fr);
-  gap: 1.25rem; padding: 1.15rem; margin-top: .6rem; border: 1px solid var(--line);
-  border-radius: .65rem; background: var(--paper); }
-.workbench p { margin-bottom: 0; }
-.workbench .note { display: block; margin-bottom: .4rem; }
-.lines { display: grid; align-content: start; gap: .28rem; max-width: 13rem; }
-.lines code { display: block; padding: .12rem .5rem; background: var(--code); border-radius: .25rem; }
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: .75rem; }
-.controls[hidden] { display: none; }
-button { background: var(--paper); color: var(--ink); border: 1px solid var(--line);
-  border-radius: .45rem; padding: .45rem .8rem; min-height: 2.75rem; font: inherit; cursor: pointer; }
-button:hover:enabled { border-color: var(--accent); }
-button:active:enabled { background: var(--accent-soft); }
-button:disabled { opacity: .5; cursor: default; }
-.controls button:last-of-type { background: var(--accent-soft); }
+.pair, .flow { display: grid; gap: .75rem; }
+.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sample, .flow li { border: 1px solid var(--line); border-radius: .65rem; background: var(--paper); }
+.sample h3 { margin: .8rem 1rem 0; }
+.sample pre { border: 0; margin: 0; background: transparent; }
+.flow { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; margin: 0; list-style: none; }
+.flow li { padding: .65rem .75rem; }
+.flow li:nth-child(3) { border-color: var(--accent); background: var(--accent-soft); }
+.flow small { display: block; color: var(--muted); line-height: 1.4; }
 code { font: .9em var(--mono); overflow-wrap: anywhere; }
 pre { background: var(--paper); border: 1px solid var(--line); border-radius: .65rem;
-  padding: .9rem 1rem; overflow-x: auto; font-size: .87rem; line-height: 1.5; }
+  padding: .85rem 1rem; overflow-x: auto; font-size: .87rem; line-height: 1.5; }
 pre code { font: inherit; overflow-wrap: normal; }
-details { border: 1px solid var(--line); background: var(--paper); border-radius: .65rem;
-  padding: .65rem 1rem; margin-block: .85rem; }
-details p { margin: .7rem 0 .25rem; }
+details { border: 1px solid var(--line); background: var(--paper);
+  border-radius: .65rem; padding: .65rem 1rem; margin-block: .85rem; }
+details[open] { border-color: var(--accent); }
+details p { margin: .65rem 0 .25rem; }
 summary { cursor: pointer; font-weight: 650; }
-.table-wrap { margin-block: 1rem; overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; background: var(--paper); font-size: .91rem; }
-caption { text-align: left; color: var(--muted); margin-bottom: .35rem; }
-th, td { padding: .48rem .65rem; border-bottom: 1px solid var(--line); text-align: left; }
+table { width: 100%; margin-top: .75rem; border-collapse: collapse; font-size: .9rem; }
+th, td { padding: .45rem .55rem; border-bottom: 1px solid var(--line); text-align: left; }
 .sources { padding-left: 1.4rem; font-size: .94rem; }
 .sources li { margin-bottom: .45rem; overflow-wrap: anywhere; }
 sup { line-height: 0; }
@@ -97,13 +82,10 @@ sup { line-height: 0; }
   .toc ul { display: flex; flex-wrap: wrap; column-gap: .9rem; }
   .toc li { margin-bottom: .2rem; }
 }
-@media (max-width: 520px) {
+@media (max-width: 650px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
   .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .workbench { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
-  .lines { max-width: none; }
-  th, td { padding-inline: .45rem; }
 }
-@media (prefers-reduced-motion: reduce) { .flow li { transition: none; } }
 </style>
 <!-- library-head:start --><link rel="stylesheet" href="../assets/library.css"><script defer src="../assets/player.js"></script><!-- library-head:end -->
 </head>
@@ -113,199 +95,186 @@ sup { line-height: 0; }
   <nav class="toc" aria-label="Оглавление">
     <strong>В лекции</strong>
     <ul>
-      <li><a href="#trial">Одна попытка</a></li>
-      <li><a href="#setup">Локальный запуск</a></li>
-      <li><a href="#compare">Сравнение прогонов</a></li>
-      <li><a href="#benchmark">Свой бенчмарк</a></li>
+      <li><a href="#trial">Два зелёных теста</a></li>
+      <li><a href="#reviewer">Кто выставляет балл</a></li>
+      <li><a href="#setup">Как настроить ревью</a></li>
+      <li><a href="#benchmark">Как проверить оценщика</a></li>
+      <li><a href="#text">Как оценить текст</a></li>
       <li><a href="#sources">Источники</a></li>
     </ul>
   </nav>
+
   <main>
-    <header class="top">
-      <p class="meta">Harbor Framework 0.28.0 · проверено 7.12.2026</p>
+    <header>
+      <p class="meta">Harbor Framework 0.28.0 · RewardKit 0.2.4 · 8.12.2026</p>
       <h1><span>Harbor.</span> Как проверить работу агента</h1>
-      <p class="lead">Агент написал «Готово». Ты открываешь файл и видишь, что одна строка пропала. Как заметить это автоматически, а завтра проверить, помогло ли новое правило в инструкции агента?</p>
-      <p>Harbor запускает агента в заданной среде и передаёт его работу проверяющему скрипту. Скрипт выставляет балл, а Harbor сохраняет результат попытки. Начнём с файла в три строки, затем откроем два прогона и разберёмся, что между ними можно сравнить. <sup><a href="#src-core">[1]</a></sup></p>
+      <p class="lead">Два агента изменили один и тот же модуль. Тесты зелёные у обоих. В одном варианте появилась короткая функция, в другом та же операция теперь проходит через класс и реестр. Как это показать в результатах бенчмарка?</p>
+      <p>Harbor запускает агента в заданной среде и сохраняет результаты проверки. Проверка может состоять из тестов и отдельного ревью. На двух вариантах одной задачи увидим, кто выставляет эти оценки, что получает на вход и как сравнить его вердикт с твоим. <sup><a href="#src-verifier">[1]</a></sup></p>
     </header>
 
     <section id="trial">
-      <h2>Одна задача, одна попытка</h2>
-      <p>В файле <code>words.txt</code> лежат <code>pear</code>, <code>apple</code> и ещё одна <code>pear</code>. Просьба агенту простая. Отсортируй строки и сохрани повторы. Мы опишем её в <code>instruction.md</code>, положим исходный файл в образ Docker и заранее решим, какой результат засчитывать. Так получается <strong>задача</strong> (task). <sup><a href="#src-task">[2]</a></sup></p>
+      <h2>Оба варианта работают</h2>
+      <p>Пусть задача звучит так: «Добавь в отчёт сумму положительных операций». Других правил расчёта в проекте пока нет. Для списка <code>[7, -3, 5, 0]</code> ожидается <code>12</code>.</p>
+      <figure>
+        <div class="pair">
+          <div class="sample">
+            <h3>A. Одна функция</h3>
+            <pre><code id="solution-a">def total(amounts):
+    return sum(
+        n for n in amounts if n &gt; 0
+    )</code></pre>
+          </div>
+          <div class="sample">
+            <h3>B. Класс и реестр</h3>
+            <pre><code id="solution-b">class IncomeRule:
+    def accepts(self, amount):
+        return amount &gt; 0
 
-      <figure id="trial-demo">
-        <ol class="flow" aria-label="Порядок выполнения попытки">
-          <li aria-current="step"><strong>Среда</strong><small>Dockerfile</small></li>
-          <li><strong>Решение</strong><small>instruction.md</small></li>
-          <li><strong>Проверка</strong><small>tests/test.sh</small></li>
-          <li><strong>Запись</strong><small>result.json</small></li>
-        </ol>
-        <div class="workbench" aria-live="polite">
-          <div>
-            <span class="note">/app/words.txt</span>
-            <div class="lines"><code>pear</code><code>apple</code><code>pear</code></div>
-          </div>
-          <div>
-            <span class="note" data-stage>Среда</span>
-            <p data-explanation>Harbor стартует контейнер с исходным файлом. Каждая попытка получает свою копию.</p>
+RULES = {"income": IncomeRule()}
+
+def total(amounts):
+    rule = RULES["income"]
+    return sum(n for n in amounts
+               if rule.accepts(n))</code></pre>
           </div>
         </div>
-        <div class="controls" hidden>
-          <button type="button" data-back>Назад</button>
-          <button type="button" data-next>Дальше</button>
-          <span class="note" data-position>Шаг 1 из 4</span>
-        </div>
-        <figcaption>Одна попытка (trial). После решения проверяющий читает файл, а Harbor сохраняет его вердикт. <sup><a href="#src-task">[2]</a></sup> <sup><a href="#src-view">[6]</a></sup></figcaption>
+        <figcaption>Обе реализации дают 12. Заодно проверим пустой список и список из отрицательных операций: оба должны дать 0.</figcaption>
       </figure>
-
       <details>
-        <summary>А если агент применил <code>sort -u</code>?</summary>
-        <p>Останутся <code>apple</code> и <code>pear</code>. Порядок верный, вторая груша пропала. В нашем тесте <code>cmp</code> сравнивает файл с тремя ожидаемыми строками целиком. Балл будет <code>0</code>.</p>
+        <summary>Какой вариант ты бы принял? Открыть разбор</summary>
+        <table>
+          <thead><tr><th scope="col">Критерий</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Поведение</th><td>3 из 3</td><td>3 из 3</td></tr>
+            <tr><th scope="row">Архитектура</th><td>2 · принять</td><td>1 · нужна правка</td></tr>
+          </tbody>
+        </table>
+        <p>Мой вердикт по B. В <code>report.py:5</code> появился реестр с одним ключом. В <code>report.py:8</code> этот ключ задан прямо в функции. Добавление второго класса само по себе ничего не подключит: функцию придётся менять. При текущей задаче реестр можно убрать. Если проекту уже нужен выбор правила, ревьюер должен учесть это при оценке.</p>
+        <p class="note">Функциональные тесты запущены для обоих вариантов в Harbor. Оценка архитектуры дана вручную для разбора.</p>
       </details>
+    </section>
 
-      <p>Проверяющий скрипт (verifier) запускается после попытки и пишет балл в <code>/logs/verifier/reward.txt</code>. Здесь <code>1</code> означает точное совпадение, <code>0</code> означает несовпадение или отсутствие файла. Если сломался сам скрипт и балл вообще не появился, смотри ошибку попытки. Это отдельный случай. <sup><a href="#src-task">[2]</a></sup></p>
+    <section id="reviewer">
+      <h2>Кто выставляет оценку</h2>
+      <figure>
+        <ol class="flow" aria-label="Как проверяется попытка">
+          <li><strong>Исполнитель</strong><small>Пишет код или отчёт</small></li>
+          <li><strong>Тест</strong><small>Проверяет результат</small></li>
+          <li><strong>Ревьюер</strong><small>Даёт балл и обоснование</small></li>
+          <li><strong>Harbor View</strong><small>Показывает сохранённые результаты</small></li>
+        </ol>
+        <figcaption>Harbor управляет попыткой и запускает проверяющий скрипт. Ты задаёшь, какие проверки он выполнит. <sup><a href="#src-verifier">[1]</a></sup></figcaption>
+      </figure>
+      <p>Для ревью целого изменения можно запустить <strong>отдельного агента</strong>, например Claude Code в роли ревьюера. Дай ему исходную задачу, правила проекта и доступ к изменениям и соседнему коду. Пусть вернёт оценку, место в коде и последствие. Для одной лекции хватит <strong>отдельного вызова модели</strong> с текстом и заданием. RewardKit поддерживает оба варианта, а также обычные проверки на Python. <sup><a href="#src-judge">[2]</a></sup></p>
+      <p>Шкалу пишешь ты. Для архитектуры этой задачи подойдёт <strong>2</strong> за решение, которое ложится в текущую структуру, <strong>1</strong> за лишний слой, который можно убрать локальной правкой, и <strong>0</strong> за нарушение границы модуля, требующее переделать решение. Форматирование кода проверит линтер. Читаемость кода можно отдать ревьюеру отдельным пунктом.</p>
     </section>
 
     <section id="setup">
-      <h2>Сначала проверим саму задачу</h2>
-      <p>До вызова модели полезно проверить обе стороны теста. Встроенный <code>oracle</code> выполняет наш <code>solution/solve.sh</code>. Встроенный <code>nop</code> оставляет файл как есть. Если у Oracle выходит <code>1</code>, а у <code>nop</code> выходит <code>0</code>, можно переходить к агенту. У обоих контрольных запусков нет вызова модели. <sup><a href="#src-control">[3]</a></sup></p>
+      <h2>Где это настраивается в Harbor</h2>
+      <p>Задача (task) хранит <code>instruction.md</code>, <code>task.toml</code>, описание среды в <code>environment/</code> и проверки в <code>tests/</code>. Один заход агента на задачу называется попыткой (trial). Прогон (job) собирает попытки по выбранным задачам и агентам. После попытки Harbor запускает <code>tests/test.sh</code>. В нём можно вызвать RewardKit, который прочитает критерии и запишет результаты. <sup><a href="#src-verifier">[1]</a></sup> <sup><a href="#src-setup">[3]</a></sup></p>
 
       <details>
-        <summary>Пять файлов учебной задачи <code>sort-words/</code></summary>
+        <summary>Посмотреть настройки архитектурного ревью</summary>
+        <p>Пример <code>tests/architecture/review.toml</code>. Для маленького файла из примера достаточно модели с переданным файлом. Для репозитория со связями между модулями уместен агент-ревьюер, который может открыть соседний код. <sup><a href="#src-judge">[2]</a></sup></p>
+        <pre><code id="judge-config">[judge]
+judge = "anthropic/claude-opus-5-5"
+files = ["/app/report.py"]
+
+[[criterion]]
+name = "fit"
+description = """
+Для отчёта задано одно правило: суммировать положительные операции.
+Оцени, оправданы ли дополнительные слои текущей задачей.
+Укажи строку и последствие для сопровождения.
+"""
+type = "rubric"
+levels = [
+  "Нарушена граница модуля, требуется переделка.",
+  "Добавлен лишний слой, достаточно локальной правки.",
+  "Структура соответствует задаче, лишних слоёв нет.",
+]</code></pre>
+        <p>Помести функциональную проверку в Python-критерий RewardKit в <code>tests/behavior/</code>, а конфигурацию ревью оставь в <code>tests/architecture/</code>. Python-критерий может вызвать существующие тесты. Так RewardKit запишет две отдельные метрики. Шкала 0–2 попадёт в результат как <code>0</code>, <code>0.5</code>, <code>1</code>. Обоснование и подробности сохранятся в <code>reward-details.json</code>. <sup><a href="#src-judge">[2]</a></sup> <sup><a href="#src-setup">[3]</a></sup></p>
+        <p>В среде проверки установи <code>harbor-rewardkit==0.2.4</code> и добавь в <code>tests/test.sh</code> вызов ниже. Модельный ревьюер требует доступа к выбранному провайдеру. В репозитории храни критерии и профиль запуска, а доступ передавай отдельно. <sup><a href="#src-setup">[3]</a></sup></p>
+        <pre><code>#!/bin/sh
+exec rewardkit /tests --workspace /app</code></pre>
+        <p class="note">На подставном ответе проверены передача кода и шкалы, запись балла и обоснования. Реальный вызов модели для этого примера не проводился.</p>
+      </details>
+
+      <p>Для первого запуска достаточно Harbor, Docker и локальной задачи. У <code>oracle</code> есть готовое решение из <code>solution/solve.sh</code>, а <code>nop</code> оставляет начальное состояние. Оба полезны для проверки функционального теста до подключения модели. Если включить модельное ревью, оно выполняется отдельной проверкой и может вызвать модель даже у прогона Oracle. <sup><a href="#src-verifier">[1]</a></sup> <sup><a href="#src-setup">[3]</a></sup></p>
+      <details id="compare">
+        <summary>Команды для запуска и просмотра</summary>
+        <p>Создай папку <code>report-task/</code>. Сохрани код вариантов из начала лекции в <code>solution/a.py</code> и <code>solution/b.py</code>. Добавь файлы ниже. Эта версия задачи проверяет поведение двух решений без вызова модели.</p>
         <h3><code>instruction.md</code></h3>
-        <pre><code>Отсортируй строки в /app/words.txt по алфавиту и сохрани результат в тот же файл.
-Сохрани все строки, включая повторы.</code></pre>
+        <pre><code>Создай /app/report.py с функцией total(amounts).
+Она возвращает сумму строго положительных элементов списка.
+Другие правила расчёта сейчас не нужны.</code></pre>
         <h3><code>task.toml</code></h3>
         <pre><code>schema_version = "1.4"
 
-[agent]
-timeout_sec = 60.0
+[environment]
+network_mode = "no-network"
 
 [verifier]
-timeout_sec = 30.0
-environment_mode = "shared"
-
-[environment]
-network_mode = "no-network"</code></pre>
+environment_mode = "shared"</code></pre>
         <h3><code>environment/Dockerfile</code></h3>
-        <pre><code>FROM debian:bookworm-slim
-WORKDIR /app
-RUN printf 'pear\napple\npear\n' &gt; words.txt</code></pre>
+        <pre><code>FROM python:3.13-slim
+WORKDIR /app</code></pre>
         <h3><code>solution/solve.sh</code></h3>
-        <pre><code>#!/bin/bash
+        <pre><code>#!/bin/sh
 set -eu
-LC_ALL=C sort -o /app/words.txt /app/words.txt</code></pre>
+cp "/solution/${VARIANT:-a}.py" /app/report.py</code></pre>
         <h3><code>tests/test.sh</code></h3>
-        <pre><code>#!/bin/bash
-set -eu
-if printf 'apple\npear\npear\n' | cmp -s - /app/words.txt; then
+        <pre><code>#!/bin/sh
+if python - &lt;&lt;'PY'
+from report import total
+
+assert total([7, -3, 5, 0]) == 12
+assert total([]) == 0
+assert total([-4, -1]) == 0
+PY
+then
   echo 1 &gt; /logs/verifier/reward.txt
 else
   echo 0 &gt; /logs/verifier/reward.txt
 fi</code></pre>
-      </details>
-
-      <p>Понадобятся <code>uv</code> и запущенный Docker. Harbor 0.28.0 требует Python 3.12 или новее. Создай файлы выше и выполни команды из родительской папки <code>sort-words/</code>. Первый запуск может скачать базовый образ. У попыток доступ к сети выключен, <code>HARBOR_TELEMETRY=off</code> отключает статистику использования Harbor. <sup><a href="#src-install">[4]</a></sup></p>
-      <pre><code>uv tool install --python 3.13 harbor==0.28.0
+        <p>Из родительской папки запусти оба варианта. Oracle копирует готовый код, а Harbor выполняет один и тот же тест.</p>
+        <pre><code>uv tool install --python 3.13 harbor==0.28.0
 harbor --version
-HARBOR_TELEMETRY=off harbor run -p sort-words -a oracle -e docker --job-name sort-oracle
-HARBOR_TELEMETRY=off harbor run -p sort-words -a nop -e docker --job-name sort-nop
+HARBOR_TELEMETRY=off harbor run -p report-task -a oracle --ae VARIANT=a --job-name report-a
+HARBOR_TELEMETRY=off harbor run -p report-task -a oracle --ae VARIANT=b --job-name report-b
 HARBOR_TELEMETRY=off harbor view jobs</code></pre>
-
-      <p>В <code>task.toml</code> записано, как устроена сама задача. Конфигурация <strong>прогона</strong> (job) задаёт, кто решает, какой набор задач ему дать и сколько попыток запустить. Флаги выше можно сохранить в YAML. Тогда параметры прогона будут видны ещё до запуска. <sup><a href="#src-job">[5]</a></sup></p>
-      <details>
-        <summary>Тот же запуск Oracle в <code>job.yaml</code></summary>
-        <pre><code>job_name: sort-oracle
-tasks:
-  - path: sort-words
-agents:
-  - name: oracle
-environment:
-  type: docker</code></pre>
-        <p>Добавь <code>--print-config</code>, чтобы увидеть, как Harbor прочитал файл. Для нового прогона выбери новое имя в <code>job_name</code>.</p>
-        <pre><code>HARBOR_TELEMETRY=off harbor run -c job.yaml --print-config
-HARBOR_TELEMETRY=off harbor run -c job.yaml</code></pre>
+        <p>В локальном просмотрщике отметь два прогона и открой Compare. Из результата отдельной попытки открой файлы проверяющего скрипта. При запуске с RewardKit в <code>reward.json</code> будут метрики, а в <code>reward-details.json</code> основания оценок и ошибки. По таймауту ревьюера нельзя судить о качестве решения. Каталог <code>jobs/</code> можно открыть снова без нового запуска агента. <sup><a href="#src-setup">[3]</a></sup> <sup><a href="#src-view">[4]</a></sup></p>
       </details>
-      <p>Для модельного прогона выбери адаптер, например <code>codex</code>, и укажи <code>model_name</code>. Правила, настройки и вход зависят от адаптера. Сначала проверь, что агент видит всё нужное внутри среды. Например, вход в CLI на ноутбуке и вход из контейнера проверяются отдельно. <sup><a href="#src-job">[5]</a></sup></p>
-    </section>
-
-    <section id="compare">
-      <h2>Два прогона, один файл</h2>
-      <p>Команда <code>harbor view jobs</code> запускает локальный просмотрщик сохранённых прогонов и печатает адрес. Открой его, отметь строки <code>sort-oracle</code> и <code>sort-nop</code> и нажми <code>Compare (2)</code>. В <code>Column group by</code> выбери <code>Job</code>. У задачи <code>sort-words</code> будет по ячейке на каждый прогон. <sup><a href="#src-view">[6]</a></sup></p>
-
-      <div class="table-wrap">
-        <table>
-          <caption>Результаты двух локальных прогонов в Docker</caption>
-          <thead><tr><th scope="col">Прогон</th><th scope="col">Что сделал</th><th scope="col">Балл</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><code>sort-oracle</code></th><td>Отсортировал строки</td><td>1</td></tr>
-            <tr><th scope="row"><code>sort-nop</code></th><td>Оставил файл как есть</td><td>0</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>В <code>jobs/</code> Harbor записывает конфигурации, результаты и файлы попыток, включая вывод проверки. У поддерживаемых модельных агентов можно открыть трассу и посмотреть, какие шаги привели к результату. Если токены или стоимость отсутствуют, отмечай их как «нет данных». В контрольных прогонах модели вообще не было. <sup><a href="#src-view">[6]</a></sup></p>
-      <p>В Git удобно держать задачу целиком и воспроизводимый профиль прогона без секретов. Каталог <code>jobs/</code> с логами и трассами храни отдельно. Просмотр сохранённого результата повторно модель не вызывает. <sup><a href="#src-job">[5]</a></sup> <sup><a href="#src-view">[6]</a></sup></p>
     </section>
 
     <section id="benchmark">
-      <h2>Что отсюда взять в свой бенчмарк</h2>
-      <p>Хочешь узнать, помогает ли новое правило «сохраняй повторы»? Возьми один и тот же набор задач, ту же модель и ту же версию агента. Измени только правило и повтори оба варианта несколько раз. Смотри, на каких задачах изменились баллы, и открывай трассу там, где изменилась причина. Один зелёный запуск подтверждает одну попытку. <sup><a href="#src-core">[1]</a></sup> <sup><a href="#src-job">[5]</a></sup></p>
-      <p>Короткий набор подходит для частых проверок после правки профиля. Более длинные задачи нужны там, где ценен порядок действий. Если агент должен ждать согласия перед записью, проверка только итогового файла пропустит преждевременную запись. Для такого случая нужен журнал событий или наблюдаемое состояние до и после согласия. Docker-прогон проверит этот сценарий в своей среде. Нативное окно подтверждения macOS потребует отдельной проверки.</p>
+      <h2>Как понять, что ревьюер годится</h2>
+      <p>Возьми несколько прошлых ревью. Для каждого сохрани своё решение и причину. Например, «вернул на правку: второй обработчик обходит общий лимит». Добавь работы, которые ты принял, в том числе с разной архитектурой. Эти примеры задают границу качества. Писать идеальный патч для каждого случая не требуется. <sup><a href="#src-evals">[5]</a></sup></p>
+      <p>Часть примеров покажи ревьюеру вместе со шкалой. Остальные оставь для проверки: он получает задачу и патч, а ты сравниваешь оценки с уже вынесенным вердиктом. Считай отдельно <strong>пропуски</strong>, когда он принял работу с причиной для возврата, и <strong>лишние замечания</strong>, когда он потребовал необязательную правку. Смотри и на основание. Совпадающий балл может скрывать разное понимание дефекта. <sup><a href="#src-evals">[5]</a></sup></p>
       <details>
-        <summary>Что проверять, если правильный файл появился слишком рано?</summary>
-        <p>Запиши момент выдачи разрешения и момент первой записи. Засчитывай итоговый файл, только если первая запись была после разрешения. В таком тесте две попытки с одинаковым файлом, но разным порядком событий получат разные баллы.</p>
+        <summary>Что делать, если ревьюер пропустил лишний реестр?</summary>
+        <p>Если в задаче прямо сказано, что правило одно, а ревьюер похвалил расширяемость B, это пропуск относительно выбранного критерия. Приведи пример принятой абстракции с двумя реальными потребителями и пример лишней с одним. Затем проверь уточнённую шкалу на другом патче. Решение о спорной архитектуре пока остаётся за владельцем.</p>
       </details>
-      <p class="note">Вопросы на потом. Зачем нужны и Oracle, и <code>nop</code>? Какие три вещи стоит зафиксировать, меняя правило агента? Что для твоей задачи можно проверить по файлу, а что видно только по ходу работы?</p>
+      <p>При сравнении агентов оставь те же задачи, шкалу, версию модели-ревьюера и доступные ей файлы. Смотри на оценки по каждой оси. Если обе версии проходят тесты, но одна чаще требует архитектурной правки, ты увидишь разницу прямо в результатах.</p>
+    </section>
+
+    <section id="text">
+      <h2>Тот же приём для ресерча и лекций</h2>
+      <p>Для ресерча передай оценщику вопрос, отчёт и источники, на которые он опирается. Пусть по каждому существенному утверждению вернёт «подтверждено», «опровергнуто» или «недостаточно данных», а затем оценит обоснованность вывода. Например, документация может подтвердить наличие адаптера. Рабочий вход в твоём контейнере подтверждает отдельный прогон. Два отчёта с разными рекомендациями могут получить зачёт, если утверждения проверяемы и вывод учитывает ограничения.</p>
+      <p>У лекции можно отдельно оценить точность, полноту и читаемость. Для читаемости редактор указывает место, где вводится понятие, и проверяет, объясняет ли пример нужное действие. Для этой лекции вопрос такой: «Если тесты у двух агентов зелёные, кто увидит лишний слой и где я найду причину оценки?» Ответ должен назвать отдельного ревьюера, его входы, шкалу и файл с обоснованием. Формулировки могут различаться.</p>
     </section>
 
     <section id="sources">
       <h2>Источники</h2>
       <ol class="sources">
-        <li id="src-core"><a href="https://docs.harborframework.com/core-concepts">Harbor · Core concepts</a>. Связь между задачей, попыткой, прогоном и трассой.</li>
-        <li id="src-task"><a href="https://docs.harborframework.com/tasks/overview">Формат задачи</a> и <a href="https://docs.harborframework.com/tasks/verifier">проверяющий скрипт</a>. Как упаковать свой пример и передать балл Harbor.</li>
-        <li id="src-control"><a href="https://docs.harborframework.com/tasks/solution">Oracle и эталонное решение</a>, <a href="https://github.com/harbor-framework/harbor/blob/v0.28.0/src/harbor/agents/nop.py">код nop в 0.28.0</a>. Два контроля для теста.</li>
-        <li id="src-install"><a href="https://pypi.org/project/harbor/0.28.0/">Пакет 0.28.0</a>, <a href="https://docs.harborframework.com/tasks/network-policies">доступ к сети</a> и <a href="https://docs.harborframework.com/telemetry/telemetry">телеметрия</a>. Что понадобится для локального запуска.</li>
-        <li id="src-job"><a href="https://github.com/harbor-framework/harbor/blob/v0.28.0/docs-mintlify/jobs/configs.mdx">Конфигурация прогона</a> и <a href="https://github.com/harbor-framework/harbor/blob/v0.28.0/docs-mintlify/agents/pre-integrated-agents.mdx">адаптеры 0.28.0</a>. Что фиксировать при сравнении профилей.</li>
-        <li id="src-view"><a href="https://github.com/harbor-framework/harbor/blob/v0.28.0/docs-mintlify/results/view-job-results.mdx">Локальный просмотрщик</a> и <a href="https://github.com/harbor-framework/harbor/blob/v0.28.0/src/harbor/viewer/comparison.py">логика Compare в 0.28.0</a>. Где искать детали попытки и как группируются задачи.</li>
+        <li id="src-verifier"><a href="https://github.com/harbor-framework/harbor/blob/v0.28.0/docs-mintlify/tasks/verifier.mdx">Harbor 0.28.0 · Verifier</a> и <a href="https://docs.harborframework.com/tasks/solution">Oracle</a>. Как запускается проверка и куда складывается её результат.</li>
+        <li id="src-judge"><a href="https://github.com/harbor-framework/harbor/blob/v0.28.0/docs-mintlify/rewardkit/judge-criteria.mdx">RewardKit · Judge criteria</a>. Модель, агент-ревьюер, файлы и шкалы.</li>
+        <li id="src-setup"><a href="https://github.com/harbor-framework/harbor/blob/v0.28.0/docs-mintlify/rewardkit/quick-start.mdx">RewardKit · Quick start</a> и <a href="https://pypi.org/project/harbor-rewardkit/0.2.4/">пакет 0.2.4</a>. Вызов проверок и раздельные метрики.</li>
+        <li id="src-view"><a href="https://github.com/harbor-framework/harbor/blob/v0.28.0/docs-mintlify/results/view-job-results.mdx">Harbor · View job results</a>. Где открыть сохранённые результаты.</li>
+        <li id="src-evals"><a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents#how-to-evaluate-ai-agents">Anthropic · Как оценивают агентов</a>. Примеры сочетания тестов, моделей-оценщиков и ручной разметки.</li>
       </ol>
     </section>
   </main>
 </div>
-<script>
-  const demo = document.querySelector('#trial-demo');
-  const phases = [...demo.querySelectorAll('.flow li')];
-  const lines = [...demo.querySelectorAll('.lines code')];
-  const stage = demo.querySelector('[data-stage]');
-  const explanation = demo.querySelector('[data-explanation]');
-  const position = demo.querySelector('[data-position]');
-  const back = demo.querySelector('[data-back]');
-  const next = demo.querySelector('[data-next]');
-  const descriptions = [
-    explanation.textContent,
-    'Агент получает инструкцию и меняет файл. Повтор pear сохраняется.',
-    'Скрипт сверяет все три строки с ожидаемыми. Файл совпал, reward = 1.',
-    'Harbor сохраняет вердикт в каталоге попытки. Результат можно открыть в Harbor View.'
-  ];
-  let step = 0;
-
-  function showStep() {
-    phases.forEach((phase, index) => {
-      if (index === step) phase.setAttribute('aria-current', 'step');
-      else phase.removeAttribute('aria-current');
-    });
-    const words = step === 0 ? ['pear', 'apple', 'pear'] : ['apple', 'pear', 'pear'];
-    lines.forEach((line, index) => { line.textContent = words[index]; });
-    stage.textContent = phases[step].querySelector('strong').textContent;
-    explanation.textContent = descriptions[step];
-    position.textContent = `Шаг ${step + 1} из ${phases.length}`;
-    back.disabled = step === 0;
-    next.textContent = step === phases.length - 1 ? 'Сначала' : 'Дальше';
-  }
-
-  back.addEventListener('click', () => { step -= 1; showStep(); });
-  next.addEventListener('click', () => { step = (step + 1) % phases.length; showStep(); });
-  showStep();
-  demo.querySelector('.controls').hidden = false;
-</script>
 </body>
 </html>

@@ -90,7 +90,7 @@
   {
     "path": "lectures/harbor-agent-evals.html",
     "title": "Harbor. Как проверить работу агента",
-    "description": "Одна задача в Docker, два контрольных прогона и разбор результатов в Harbor View.",
+    "description": "Два рабочих решения, архитектурное ревью в RewardKit и проверка оценщика на своих примерах.",
     "group": "Инженерная практика"
   },
   {
